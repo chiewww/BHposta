@@ -26,7 +26,7 @@ AVAILABLE DESTINATIONS (order of BH Posta drop-down)
 65. Egipat (Egypt) 1,80KM 13-20 days
 68. Eritreja (Eritrea) 1,80KM 11-14 days
 69. Estonija (Estonia) 1,80KM 11-15 days
-70. ESVATINI (SVAZILEND) (Eswatini / Swaziland) 1,80KM 11-15 days
+70. ESVATINI (SVAZILEND) (Eswatini / Swaziland) 1,80KM 15-20 days
 174. Filipini (Philippines) 1,80KM 11-22 days
 75. Finska (Finland) 1,80KM 8-11 days
 76. Francuska (France) 1,80KM 9-12 days
