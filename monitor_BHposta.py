@@ -10,6 +10,12 @@ Flow:
        select "I stopa: do 20g" (if present) and click "Izračunaj" (if present)
   5. Write bh_posta_output.txt (no timestamps, so only real changes show up)
 
+Suspended destinations:
+  A) "Prijem pošiljaka se trenutno ne vrši..." message shown
+  B) neither price/delivery time nor the message shown, even after clicking
+     "Izračunaj" a second time
+  C) destination missing from the drop-down
+
 Safety: if the page or the drop-down cannot be read, or too many checks fail,
 the script exits with an error and does NOT overwrite the output file.
 """
@@ -56,10 +62,14 @@ MIN_DESTINATIONS_SANITY = 150     # fewer than this = something is wrong, abort
 MAX_ERRORS_ALLOWED = 3
 RETRIES_PER_COUNTRY = 2
 READ_DESTINATION_ATTEMPTS = 4
-RESULT_WAIT_SECONDS = 8
-MAX_RUNTIME_SECONDS = 25 * 60
+RESULT_WAIT_SECONDS = 6           # wait per click for a price or message
+MAX_RUNTIME_SECONDS = 28 * 60
 
 SUSPENDED_MESSAGE_NORMALIZED = "PRIJEM POSILJAKA SE TRENUTNO NE VRSI"
+
+# Statuses: AVAILABLE, SUSPENDED_A (message shown), SUSPENDED_B (price and
+# message missing after a second click), ERROR (could not be checked).
+SUSP = ("SUSPENDED_A", "SUSPENDED_B")
 
 # Destinations that are ignored completely (exact name, ignoring case/accents).
 IGNORED_DESTINATIONS = [
@@ -704,15 +714,36 @@ def find_calculate_button(page):
     return None
 
 
+def click_calculate(page):
+    """Click 'Izračunaj' if it is visible. Returns True if it was clicked."""
+    button = find_calculate_button(page)
+    if button is None:
+        return False
+    try:
+        with page.expect_response(
+            lambda r: r.request.method == "POST", timeout=8000
+        ):
+            button.click(timeout=5000)
+    except Exception:
+        # A click with no network response is fine; read the page anyway.
+        pass
+    wait_idle(page)
+    time.sleep(0.3)
+    return True
+
+
 # ============================================================
 # RESULT PARSING
 # ============================================================
 
 
 def parse_result(text):
-    """Return (status, price, delivery). Status: AVAILABLE, SUSPENDED, PENDING."""
+    """
+    Return (status, price, delivery).
+    Status: AVAILABLE, SUSPENDED_A (message shown), PENDING (nothing yet).
+    """
     if SUSPENDED_MESSAGE_NORMALIZED in normalize(text):
-        return "SUSPENDED", None, None
+        return "SUSPENDED_A", None, None
 
     idx = text.lower().find("ukupna cijena")
     if idx < 0:
@@ -732,15 +763,15 @@ def parse_result(text):
     return "PENDING", None, None
 
 
-def read_result(page):
-    deadline = time.time() + RESULT_WAIT_SECONDS
+def read_result(page, seconds):
+    """Wait up to `seconds` for a price or the message; else PENDING."""
+    deadline = time.time() + seconds
     while True:
         status, price, delivery = parse_result(body_text(page))
         if status != "PENDING":
             return status, price, delivery
         if time.time() > deadline:
-            # Neither a price + delivery time nor a message: treat as suspended.
-            return "SUSPENDED", None, None
+            return "PENDING", None, None
         time.sleep(0.5)
 
 
@@ -751,20 +782,18 @@ def check_country(page, ctl, value):
 
     ensure_weight(page, ctl)
 
-    button = find_calculate_button(page)
-    if button is not None:
-        try:
-            with page.expect_response(
-                lambda r: r.request.method == "POST", timeout=8000
-            ):
-                button.click(timeout=5000)
-        except Exception:
-            # A click with no network response is fine; read the page anyway.
-            pass
-        wait_idle(page)
-        time.sleep(0.3)
+    clicked = click_calculate(page)
+    status, price, delivery = read_result(page, RESULT_WAIT_SECONDS)
 
-    return read_result(page)
+    if status == "PENDING":
+        # Neither a price nor the message: click "Izračunaj" once more.
+        if clicked:
+            click_calculate(page)
+        status, price, delivery = read_result(page, RESULT_WAIT_SECONDS)
+
+    if status == "PENDING":
+        return "SUSPENDED_B", None, None
+    return status, price, delivery
 
 
 # ============================================================
@@ -783,7 +812,8 @@ def join_note(labels):
 def group_status(n, entries):
     """
     Decide the final status of one Postcrossing destination.
-    Returns (status, note, entry) where status is AVAILABLE, SUSPENDED or ERROR.
+    Returns (status, note, entry). Status is AVAILABLE, SUSPENDED_A,
+    SUSPENDED_B or ERROR.
     """
     # Zaire is an old name: ignore it when a newer Congo (Dem. Rep.) entry exists.
     if n == 51 and len(entries) > 1:
@@ -804,14 +834,14 @@ def group_status(n, entries):
             if labels:
                 trig.append((e, labels))
 
-        bad = [(e, lab) for e, lab in trig if e["status"] == "SUSPENDED"]
+        bad = [(e, lab) for e, lab in trig if e["status"] in SUSP]
         if bad:
             notes = []
             for e, lab in bad:
                 # An entry covering several components has no single label.
                 if len(lab) == 1 and lab[0] not in notes:
                     notes.append(lab[0])
-            return "SUSPENDED", join_note(notes), bad[0][0]
+            return bad[0][0]["status"], join_note(notes), bad[0][0]
 
         err = [e for e, _ in trig if e["status"] == "ERROR"]
         if err:
@@ -825,7 +855,9 @@ def group_status(n, entries):
     if err:
         return "ERROR", None, err[0]
 
-    return "SUSPENDED", None, entries[0]
+    susp = [e for e in entries if e["status"] in SUSP]
+    first = susp[0] if susp else entries[0]
+    return first["status"], None, first
 
 
 def build_report(results):
@@ -862,11 +894,8 @@ def build_report(results):
         key = first_index[n]
         if status == "AVAILABLE":
             line = f"{n}. {e['name']} ({ENGLISH[n]}) {e['price']} {e['delivery']} days"
-        elif status == "SUSPENDED":
-            if note:
-                line = f"{n}. {ENGLISH[n]} ({note})"
-            else:
-                line = f"{n}. {e['name']} ({ENGLISH[n]})"
+        elif status in SUSP and note:
+            line = f"{n}. {ENGLISH[n]} ({note})"
         else:
             line = f"{n}. {e['name']} ({ENGLISH[n]})"
         rows.append((key, status, line))
@@ -889,7 +918,8 @@ def build_report(results):
 
     rows.sort(key=lambda r: r[0])
     available = [r[2] for r in rows if r[1] == "AVAILABLE"]
-    suspended_a = [r[2] for r in rows if r[1] == "SUSPENDED"]
+    suspended_a = [r[2] for r in rows if r[1] == "SUSPENDED_A"]
+    suspended_b = [r[2] for r in rows if r[1] == "SUSPENDED_B"]
     errors = [r[2] for r in rows if r[1] == "ERROR"]
 
     missing = [
@@ -911,11 +941,17 @@ def build_report(results):
         "AVAILABLE DESTINATIONS (order of BH Posta drop-down)", available
     )
     lines += block(
-        "SUSPENDED DESTINATIONS - A) NO PRICE QUOTE (order of BH Posta drop-down)",
+        "SUSPENDED DESTINATIONS - A) SHIPMENTS NOT ACCEPTED MESSAGE "
+        "(order of BH Posta drop-down)",
         suspended_a,
     )
     lines += block(
-        "SUSPENDED DESTINATIONS - B) MISSING FROM BH POSTA DROP-DOWN "
+        "SUSPENDED DESTINATIONS - B) PRICE AND MESSAGE MISSING "
+        "(order of BH Posta drop-down)",
+        suspended_b,
+    )
+    lines += block(
+        "SUSPENDED DESTINATIONS - C) MISSING FROM BH POSTA DROP-DOWN "
         "(Postcrossing number order)",
         missing,
     )
@@ -928,8 +964,9 @@ def build_report(results):
         "SUMMARY",
         "=" * 80,
         f"AVAILABLE: {len(available)}",
-        f"SUSPENDED A (no price quote): {len(suspended_a)}",
-        f"SUSPENDED B (missing from drop-down): {len(missing)}",
+        f"SUSPENDED A (shipments not accepted): {len(suspended_a)}",
+        f"SUSPENDED B (price and message missing): {len(suspended_b)}",
+        f"SUSPENDED C (missing from drop-down): {len(missing)}",
         f"UNMAPPED: {len(unmapped_lines)}",
         f"ERRORS: {len(errors)}",
     ]
