@@ -212,6 +212,8 @@ SUSPENDED DESTINATIONS - A) SHIPMENTS NOT ACCEPTED MESSAGE (order of BH Posta dr
 240. Venecuela (Venezuela)
 241. Vijetnam (Vietnam)
 242. VIRGIN ISLANDS, BRITISH (Virgin Islands (British))
+244. Walis i Futuna (Wallis & Futuna)
+245. WESTERN SAHARA (Western Sahara)
 
 
 SUSPENDED DESTINATIONS - B) PRICE AND MESSAGE MISSING (order of BH Posta drop-down)
@@ -252,8 +254,6 @@ SUSPENDED DESTINATIONS - B) PRICE AND MESSAGE MISSING (order of BH Posta drop-do
 221. Togo (Togo)
 222. TOKELAU (Tokelau)
 236. UNITED STATES MINOR OUTLYING ISLANDS (U.S. Minor Outlying Islands)
-244. Walis i Futuna (Wallis & Futuna)
-245. WESTERN SAHARA (Western Sahara)
 
 
 SUSPENDED DESTINATIONS - C) MISSING FROM BH POSTA DROP-DOWN (Postcrossing number order)
@@ -274,8 +274,8 @@ None
 SUMMARY
 ================================================================================
 AVAILABLE: 108
-SUSPENDED A (shipments not accepted): 100
-SUSPENDED B (price and message missing): 38
+SUSPENDED A (shipments not accepted): 102
+SUSPENDED B (price and message missing): 36
 SUSPENDED C (missing from drop-down): 1
 UNMAPPED: 0
 ERRORS: 0
