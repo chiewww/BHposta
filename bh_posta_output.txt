@@ -105,6 +105,7 @@ AVAILABLE DESTINATIONS (order of BH Posta drop-down)
 230. Uganda (Uganda) 1,80KM 19-29 days
 232. Ujedinjeni Arapski Emirati (United Arab Emirates) 1,80KM 11-18 days
 231. Ukrajina (Ukraine) 1,80KM 9-16 days
+236. UNITED STATES MINOR OUTLYING ISLANDS (U.S. Minor Outlying Islands) 1,80KM 9-16 days
 237. Uzbekistan (Uzbekistan) 1,80KM 13-17 days
 233. Velika Britanija (United Kingdom) 1,80KM 6-8 days
 247. Zambija (Zambia) 1,80KM 16-20 days
@@ -176,6 +177,7 @@ SUSPENDED DESTINATIONS - A) SHIPMENTS NOT ACCEPTED MESSAGE (order of BH Posta dr
 148. MONTSERRAT (Montserrat)
 153. Nauru (Naoero)
 161. NIUE (Niue)
+162. NORFOLK ISLAND (Norfolk Island)
 163. NORTHERN MARIANA ISLANDS (Northern Mariana Islands)
 156. Nova Kaledonija (New Caledonia)
 166. Oman (Oman)
@@ -242,7 +244,6 @@ SUSPENDED DESTINATIONS - B) PRICE AND MESSAGE MISSING (order of BH Posta drop-do
 132. Malavi (Malawi)
 139. Mauritanija (Mauritania)
 142. Meksiko (Mexico)
-162. NORFOLK ISLAND (Norfolk Island)
 54. Obala Slonovace (Côte d'Ivoire)
 169. Palestina (Palestine)
 183. Ruanda (Rwanda)
@@ -252,7 +253,6 @@ SUSPENDED DESTINATIONS - B) PRICE AND MESSAGE MISSING (order of BH Posta drop-do
 219. Tajland (Thailand)
 221. Togo (Togo)
 222. TOKELAU (Tokelau)
-236. UNITED STATES MINOR OUTLYING ISLANDS (U.S. Minor Outlying Islands)
 244. Walis i Futuna (Wallis & Futuna)
 
 
@@ -273,9 +273,9 @@ None
 
 SUMMARY
 ================================================================================
-AVAILABLE: 109
-SUSPENDED A (shipments not accepted): 101
-SUSPENDED B (price and message missing): 36
+AVAILABLE: 110
+SUSPENDED A (shipments not accepted): 102
+SUSPENDED B (price and message missing): 34
 SUSPENDED C (missing from drop-down): 1
 UNMAPPED: 0
 ERRORS: 0
